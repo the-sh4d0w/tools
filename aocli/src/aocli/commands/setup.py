@@ -28,7 +28,8 @@ class DayNotAvailableError(Exception):
                                                     case_sensitive=False), default="python",
               help="Programming language for placeholder.")
 @click.option("--wait", "-w", is_flag=True, help="Wait until task is available.")
-@click.option("--notify", "-n", is_flag=True, help="Send ntfy (https://ntfy.sh) notification when finished.")
+@click.option("--notify", "-n", is_flag=True,
+              help="Send ntfy (https://ntfy.sh) notification when finished.")
 @click.option("--ntfy_url", type=str, show_default=True, default="http://olympus:1234/aoc",
               help="URL for ntfy.")
 @click.option("--force", "-f", is_flag=True, help="Force overwriting of output.")
@@ -55,6 +56,7 @@ def setup(day: int, year: int, part: int, language: str, wait: bool, notify: boo
         sys.exit(1)
     # get session token
     session = session_file.read_text(encoding="utf-8").strip()
+    day_url: str = f"{AOC_DOMAIN}/{year}/day/{day}"
 
     try:
         start_time = time.monotonic()
@@ -65,8 +67,7 @@ def setup(day: int, year: int, part: int, language: str, wait: bool, notify: boo
                 sess.cookies.set(name="session", value=session,
                                  domain=CONFIG.domain)
                 response: requests.Response = sess.get(
-                    url=f"{AOC_DOMAIN}/{year}/day/{day}",
-                    headers={"User-Agent": CONFIG.user_agent})
+                    url=day_url, headers={"User-Agent": CONFIG.user_agent})
                 match response.status_code:
                     case 200:
                         pass
@@ -88,7 +89,7 @@ def setup(day: int, year: int, part: int, language: str, wait: bool, notify: boo
             "h2")).text.replace("-", "").strip()
         examples = [typing.cast(bs4.Tag, pre.find("code")).text.strip()
                     for pre in soup.find_all("pre")]
-        input_text = sess.get(f"{AOC_DOMAIN}/input").text.strip()
+        input_text = sess.get(f"{day_url}/input").text.strip()
 
         # exit with error if part two is not available
         if part == 2 and not "Part Two" in response.text:
@@ -102,7 +103,7 @@ def setup(day: int, year: int, part: int, language: str, wait: bool, notify: boo
         # setup folder and files
         format_values: dict[str, str | int] = {
             "title": title,
-            "url": AOC_DOMAIN + ("#part2" if part == 2 else ""),
+            "url": day_url + ("#part2" if part == 2 else ""),
             "part_word": "one" if part == 1 else "two",
             "day": f"{day:02}",
             "part": part
